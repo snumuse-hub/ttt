@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏓 교사용 - 탁구 풀리그 관리</title>
+<style>
+  :root{
+    --green:#2dd4bf; --green-d:#14b8a6; --orange:#818cf8; --bg:#0b1220;
+    --card:#161f33; --line:#2a3650; --txt:#e6eaf2; --sub:#8b9bb4;
+    --gold:#fbbf24; --silver:#cbd5e1; --bronze:#d97706;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:var(--bg);color:var(--txt);padding:16px;line-height:1.5}
+  .wrap{max-width:960px;margin:0 auto}
+  header{background:linear-gradient(135deg,var(--green),var(--green-d));color:#06201d;padding:20px;border-radius:16px;margin-bottom:16px;box-shadow:0 6px 20px rgba(45,212,191,.18)}
+  header h1{font-size:22px;display:flex;align-items:center;gap:8px}
+  .league-badge{display:inline-block;margin-top:8px;background:rgba(255,255,255,.2);padding:4px 14px;border-radius:20px;font-weight:700;font-size:15px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  button{cursor:pointer;border:none;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;font-family:inherit;transition:.15s}
+  button:active{transform:scale(.96)}
+  .btn-reset{background:#3a1a2a;color:#fca5cf}
+  .btn-reset:hover{background:#4d2238}
+  .btn-next{background:var(--orange);color:#1e1b4b}
+  .btn-next:hover{background:#6366f1}
+  .btn-next:disabled{background:#2a3650;color:#64748b;cursor:not-allowed}
+  .btn-reload{background:#1e2747;color:#a5b4fc}
+  .group-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+  .group-tabs button{background:var(--card);color:var(--sub);border:1.5px solid var(--line);padding:8px 14px}
+  .group-tabs button.active{background:var(--green);color:#06201d;border-color:var(--green)}
+  .card{background:var(--card);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  .card h2{font-size:17px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card h2 .grp-reset{font-size:12px;padding:6px 10px}
+  .round{margin-bottom:18px}
+  .round-title{font-size:13px;font-weight:800;color:var(--orange);margin-bottom:8px;padding-left:4px}
+  .match{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;flex-wrap:wrap}
+  .match.done{background:#0e2e2b;border-color:#1d5c54}
+  .players{flex:1;min-width:160px;font-weight:700;font-size:15px}
+  .vs{color:var(--sub);font-weight:400;margin:0 6px}
+  .match select{padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit;font-weight:700;background:#0b1220;color:var(--txt);min-width:130px}
+  .match select:focus{outline:2px solid var(--green)}
+  .win-tag{font-size:12px;background:var(--green);color:#06201d;padding:3px 8px;border-radius:6px;font-weight:800}
+  /* 순위표 */
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--line);font-size:14px}
+  th{background:#0b1220;color:var(--sub);font-size:12px}
+  td.name{text-align:left;font-weight:700;font-size:15px}
+  td.name .clickable{cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+  td.name .clickable:hover{color:var(--green)}
+  .rank-medal{font-size:18px}
+  .pt{font-weight:800;color:var(--green)}
+  /* 효과 */
+  .sparkle{position:relative;border-radius:8px;animation:sparkleGlow 1.6s ease-in-out infinite}
+  @keyframes sparkleGlow{0%,100%{box-shadow:0 0 6px rgba(251,191,36,.4)}50%{box-shadow:0 0 16px rgba(251,191,36,.9),0 0 24px rgba(251,191,36,.5)}}
+  .rank1 .name{animation:shake .6s ease-in-out infinite}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px) rotate(-1.5deg)}75%{transform:translateX(2px) rotate(1.5deg)}}
+  .r1{background:linear-gradient(90deg,#2e2710,#3a3115)}
+  .r2{background:linear-gradient(90deg,#161f33,#1d2840)}
+  .r3{background:linear-gradient(90deg,#2a1f12,#332615)}
+  .loading{text-align:center;padding:40px;color:var(--sub)}
+  .spinner{display:inline-block;width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:12px 20px;border-radius:30px;font-weight:700;font-size:14px;opacity:0;transition:.3s;z-index:99;pointer-events:none;border:1px solid var(--line)}
+  .toast.show{opacity:1;bottom:30px}
+  .progress{font-size:13px;color:var(--sub);margin-top:4px}
+  /* 학생 경기현황 모달 */
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--card);border-radius:18px;max-width:480px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+  .modal-head{position:sticky;top:0;background:linear-gradient(135deg,var(--green),var(--green-d));color:#06201d;padding:18px 20px;border-radius:18px 18px 0 0;display:flex;justify-content:space-between;align-items:center}
+  .modal-head h3{font-size:19px}
+  .modal-head .sub{font-size:13px;opacity:.75;font-weight:600;margin-top:2px}
+  .modal-close{background:rgba(0,0,0,.15);color:#06201d;width:32px;height:32px;border-radius:50%;font-size:18px;line-height:1;padding:0}
+  .modal-body{padding:16px 20px}
+  .summary{display:flex;gap:8px;margin-bottom:14px}
+  .summary .box{flex:1;text-align:center;padding:10px;border-radius:12px;font-weight:800}
+  .summary .b-win{background:#14321f;color:#4ade80}
+  .summary .b-lose{background:#451a1a;color:#f87171}
+  .summary .b-left{background:#3f2d0a;color:#fbbf24}
+  .vs-row{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-radius:10px;margin-bottom:7px;font-size:15px;font-weight:700}
+  .vs-row.win{background:#14321f;border:1px solid #166534}
+  .vs-row.lose{background:#3a1515;border:1px solid #7f1d1d}
+  .vs-row.pending{background:#0f172a;border:1px solid var(--line)}
+  .vs-row .opp{color:var(--txt)}
+  .vs-row .res{font-size:13px;padding:4px 12px;border-radius:20px;font-weight:800}
+  .res.win{background:var(--green);color:#0f172a}
+  .res.lose{background:#ef4444;color:#fff}
+  .res.pending{background:#334155;color:var(--sub)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🏓 탁구 풀리그 <span style="font-size:14px;font-weight:400">교사용 관리</span></h1>
+    <div class="league-badge" id="leagueBadge">리그 로딩중...</div>
+  </header>
+
+  <div class="toolbar">
+    <button class="btn-reload" onclick="loadData()">🔄 새로고침</button>
+    <button class="btn-reset" onclick="resetAll()">🗑️ 현재 리그 전체 초기화</button>
+    <button class="btn-next" id="nextBtn" onclick="nextLeague()" disabled>➡️ 다음 리그 시작</button>
+  </div>
+
+  <div class="group-tabs" id="groupTabs"></div>
+
+  <div id="content"><div class="card loading"><div class="spinner"></div><p style="margin-top:12px">데이터 불러오는 중...</p></div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- 학생 경기현황 모달 -->
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <div><h3 id="mName">학생</h3><div class="sub" id="mSub"></div></div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="mBody"></div>
+  </div>
+</div>
+
+<script>
+/* ====== 설정 ====== */
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyy1zNQYLZipUV1jIkhgRNGNSfliOhudLJiuN9b7zGqjTZi5COG2ugSOqd5-3pI4q23/exec';
+
+const CLASSES = ['1반','2반','3반','4반'];
+const GENDERS = ['남','여'];
+
+let DATA = { students:[], matches:[], currentLeague:1 };
+let activeGroup = '1반-남';
+
+/* ====== JSONP 통신 ====== */
+function jsonp(params){
+  return new Promise((resolve,reject)=>{
+    const cbName='cb_'+Date.now()+'_'+Math.floor(Math.random()*100000);
+    const script=document.createElement('script');
+    let timer=setTimeout(()=>{cleanup();reject(new Error('시간초과'))},20000);
+    function cleanup(){clearTimeout(timer);delete window[cbName];if(script.parentNode)script.parentNode.removeChild(script);}
+    window[cbName]=(d)=>{cleanup();resolve(d);};
+    let url=GAS_URL+'?callback='+cbName;
+    for(const k in params)url+='&'+encodeURIComponent(k)+'='+encodeURIComponent(params[k]);
+    script.src=url;
+    script.onerror=()=>{cleanup();reject(new Error('네트워크 오류'));};
+    document.body.appendChild(script);
+  });
+}
+
+/* ====== 시드 셔플 (리그번호별 다른 대진표) ====== */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function seededShuffle(arr,seed){
+  const a=arr.slice();const rnd=mulberry32(seed);
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+/* ====== 라운드로빈 대진표 생성 ====== */
+function generateSchedule(players, league, cls, gender){
+  // 리그+그룹 조합으로 시드 → 리그마다, 그룹마다 다른 대진
+  let seed=league*1000;
+  for(let i=0;i<cls.length;i++)seed+=cls.charCodeAt(i)*7;
+  seed+=gender.charCodeAt(0)*13;
+  let p=seededShuffle(players, seed);
+  const hasBye = p.length%2!==0;
+  if(hasBye)p.push('__BYE__');
+  const n=p.length;
+  const roundsCount=n-1;
+  const rounds=[];
+  for(let r=0;r<roundsCount;r++){
+    const matches=[];
+    for(let i=0;i<n/2;i++){
+      const a=p[i], b=p[n-1-i];
+      if(a!=='__BYE__'&&b!=='__BYE__')matches.push([a,b]);
+    }
+    rounds.push(matches);
+    // 회전 (첫번째 고정)
+    const fixed=p[0];const rest=p.slice(1);rest.unshift(rest.pop());p=[fixed,...rest];
+  }
+  return rounds;
+}
+
+/* ====== 데이터 로드 ====== */
+async function loadData(){
+  document.getElementById('content').innerHTML='<div class="card loading"><div class="spinner"></div><p style="margin-top:12px">데이터 불러오는 중...</p></div>';
+  try{
+    const d=await jsonp({action:'getData'});
+    if(!d.ok)throw new Error(d.error||'오류');
+    DATA=d;
+    document.getElementById('leagueBadge').textContent='🏆 현재 '+DATA.currentLeague+'리그 진행중';
+    renderTabs();
+    render();
+  }catch(e){
+    document.getElementById('content').innerHTML='<div class="card" style="color:#dc2626"><b>❌ 불러오기 실패:</b> '+e.message+'<br><br>GAS 배포 권한이 "모든 사용자"인지 확인하세요.</div>';
+  }
+}
+
+/* ====== 그룹별 학생 ====== */
+function groupPlayers(cls,gender){
+  return DATA.students.filter(s=>s.cls===cls&&s.gender===gender).map(s=>s.name);
+}
+
+/* ====== 경기 결과 조회 ====== */
+function getWinner(cls,gender,p1,p2){
+  const m=DATA.matches.find(x=>x.league===DATA.currentLeague&&x.cls===cls&&x.gender===gender&&
+    ((x.p1===p1&&x.p2===p2)||(x.p1===p2&&x.p2===p1)));
+  return m?m.winner:'';
+}
+
+/* ====== 순위 계산 ====== */
+function calcStandings(cls,gender){
+  const players=groupPlayers(cls,gender);
+  const stat={};
+  players.forEach(p=>stat[p]={name:p,play:0,win:0,lose:0,pt:0});
+  const sched=generateSchedule(players,DATA.currentLeague,cls,gender);
+  sched.forEach(round=>round.forEach(([a,b])=>{
+    const w=getWinner(cls,gender,a,b);
+    if(w){
+      stat[a].play++;stat[b].play++;
+      if(w===a){stat[a].win++;stat[a].pt++;stat[b].lose++;}
+      else{stat[b].win++;stat[b].pt++;stat[a].lose++;}
+    }
+  }));
+  const arr=Object.values(stat).sort((x,y)=> y.pt-x.pt || y.win-x.win || x.name.localeCompare(y.name));
+  // 공동등수 처리
+  let rank=0,prevPt=null,prevWin=null;
+  arr.forEach((s,i)=>{
+    if(s.pt!==prevPt||s.win!==prevWin){rank=i+1;prevPt=s.pt;prevWin=s.win;}
+    s.rank=rank;
+  });
+  return arr;
+}
+
+/* ====== 탭 렌더 ====== */
+function renderTabs(){
+  let html='';
+  CLASSES.forEach(c=>GENDERS.forEach(g=>{
+    const key=c+'-'+g;
+    html+=`<button class="${key===activeGroup?'active':''}" onclick="selectGroup('${key}')">${c} ${g}</button>`;
+  }));
+  document.getElementById('groupTabs').innerHTML=html;
+}
+function selectGroup(key){activeGroup=key;renderTabs();render();}
+
+/* ====== 메인 렌더 ====== */
+function render(){
+  const [cls,gender]=activeGroup.split('-');
+  const players=groupPlayers(cls,gender);
+  const sched=generateSchedule(players,DATA.currentLeague,cls,gender);
+
+  // 완료 경기수 체크 (다음 리그 버튼)
+  let totalM=0,doneM=0;
+  CLASSES.forEach(c=>GENDERS.forEach(g=>{
+    const pl=groupPlayers(c,g);const sc=generateSchedule(pl,DATA.currentLeague,c,g);
+    sc.forEach(r=>r.forEach(([a,b])=>{totalM++;if(getWinner(c,g,a,b))doneM++;}));
+  }));
+  document.getElementById('nextBtn').disabled=(totalM===0||doneM<totalM);
+  document.getElementById('nextBtn').textContent= doneM<totalM ? `➡️ 다음 리그 (${doneM}/${totalM})` : '➡️ 다음 리그 시작 ✓';
+
+  // 경기 편성
+  let mHtml=`<div class="card"><h2>📅 ${cls} ${gender} 경기 편성 <button class="btn-reset grp-reset" onclick="resetGroup('${cls}','${gender}')">이 그룹 초기화</button></h2>`;
+  if(players.length<2){mHtml+='<p style="color:var(--sub)">학생이 부족합니다.</p>';}
+  sched.forEach((round,ri)=>{
+    mHtml+=`<div class="round"><div class="round-title">⏱️ ${ri+1}라운드</div>`;
+    round.forEach(([a,b])=>{
+      const w=getWinner(cls,gender,a,b);
+      const done=w?'done':'';
+      mHtml+=`<div class="match ${done}">
+        <div class="players">${a}<span class="vs">vs</span>${b}</div>
+        <select onchange="saveMatch('${cls}','${gender}','${a}','${b}',this.value)">
+          <option value="">— 승자 선택 —</option>
+          <option value="${a}" ${w===a?'selected':''}>${a} 승</option>
+          <option value="${b}" ${w===b?'selected':''}>${b} 승</option>
+        </select>
+        ${w?`<span class="win-tag">🏆 ${w}</span>`:''}
+      </div>`;
+    });
+    mHtml+='</div>';
+  });
+  mHtml+='</div>';
+
+  // 순위표
+  const st=calcStandings(cls,gender);
+  let sHtml=`<div class="card"><h2>🏆 ${cls} ${gender} 순위표</h2><table>
+    <tr><th>순위</th><th style="text-align:left">이름</th><th>경기</th><th>승</th><th>패</th><th>승점</th></tr>`;
+  st.forEach(s=>{
+    const medal=s.rank===1?'🥇':s.rank===2?'🥈':s.rank===3?'🥉':s.rank;
+    const rc=s.rank===1?'r1 rank1':s.rank===2?'r2':s.rank===3?'r3':'';
+    const sp=s.rank<=3?'sparkle':'';
+    sHtml+=`<tr class="${rc}"><td class="rank-medal">${medal}</td>
+      <td class="name"><span class="${sp} clickable" onclick="showPlayer('${cls}','${gender}','${s.name}')">${s.name}</span></td>
+      <td>${s.play}</td><td>${s.win}</td><td>${s.lose}</td><td class="pt">${s.pt}</td></tr>`;
+  });
+  sHtml+='</table></div>';
+
+  document.getElementById('content').innerHTML=sHtml+mHtml;
+}
+
+/* ====== 저장 ====== */
+async function saveMatch(cls,gender,p1,p2,winner){
+  showToast('저장 중...');
+  try{
+    const d=await jsonp({action:'saveMatch',league:DATA.currentLeague,cls,gender,p1,p2,winner});
+    if(!d.ok)throw new Error(d.error);
+    DATA=d;render();showToast(winner?'✅ 저장됨':'⭕ 취소됨');
+  }catch(e){showToast('❌ '+e.message);}
+}
+
+/* ====== 초기화 ====== */
+async function resetGroup(cls,gender){
+  if(!confirm(`${cls} ${gender} 그룹의 현재 리그 결과가 모두 삭제됩니다. 계속할까요?`))return;
+  showToast('초기화 중...');
+  try{const d=await jsonp({action:'resetGroup',league:DATA.currentLeague,cls,gender});DATA=d;render();showToast('✅ 초기화 완료');}
+  catch(e){showToast('❌ '+e.message);}
+}
+async function resetAll(){
+  if(!confirm(`현재 ${DATA.currentLeague}리그의 모든 경기 결과가 삭제됩니다. (지난 리그는 보존) 계속할까요?`))return;
+  showToast('초기화 중...');
+  try{const d=await jsonp({action:'resetAll',league:DATA.currentLeague});DATA=d;render();showToast('✅ 전체 초기화 완료');}
+  catch(e){showToast('❌ '+e.message);}
+}
+
+/* ====== 다음 리그 ====== */
+async function nextLeague(){
+  if(!confirm(`${DATA.currentLeague}리그를 마치고 새 리그를 시작합니다.\n(이전 결과는 보존되고 새 대진표가 생성됩니다) 계속할까요?`))return;
+  showToast('새 리그 생성 중...');
+  try{const d=await jsonp({action:'nextLeague'});DATA=d;
+    document.getElementById('leagueBadge').textContent='🏆 현재 '+DATA.currentLeague+'리그 진행중';
+    render();showToast('🎉 '+DATA.currentLeague+'리그 시작!');}
+  catch(e){showToast('❌ '+e.message);}
+}
+
+/* ====== 학생 경기현황 모달 ====== */
+function showPlayer(cls,gender,name){
+  const players=groupPlayers(cls,gender);
+  const sched=generateSchedule(players,DATA.currentLeague,cls,gender);
+  // 이 학생이 포함된 모든 경기 + 라운드 정보
+  const rows=[];
+  let win=0,lose=0,pending=0;
+  sched.forEach((round,ri)=>{
+    round.forEach(([a,b])=>{
+      if(a!==name&&b!==name)return;
+      const opp=(a===name)?b:a;
+      const w=getWinner(cls,gender,a,b);
+      let state;
+      if(!w){state='pending';pending++;}
+      else if(w===name){state='win';win++;}
+      else{state='lose';lose++;}
+      rows.push({round:ri+1,opp,state});
+    });
+  });
+  document.getElementById('mName').textContent='🏓 '+name;
+  document.getElementById('mSub').textContent=cls+' '+gender+' · '+DATA.currentLeague+'리그';
+  document.getElementById('mBody').innerHTML=`
+    <div class="summary">
+      <div class="box b-win">승 ${win}</div>
+      <div class="box b-lose">패 ${lose}</div>
+      <div class="box b-left">경기전 ${pending}</div>
+    </div>
+    `+rows.map(r=>{
+      const label=r.state==='win'?'승':r.state==='lose'?'패':'경기전';
+      return `<div class="vs-row ${r.state}">
+        <span class="opp">${r.round}R · vs ${r.opp}</span>
+        <span class="res ${r.state}">${label}</span>
+      </div>`;
+    }).join('');
+  document.getElementById('modalBg').classList.add('show');
+}
+function closeModal(){document.getElementById('modalBg').classList.remove('show');}
+
+/* ====== 토스트 ====== */
+let toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+/* 시작 */
+loadData();
+</script>
+</body>
+</html>
